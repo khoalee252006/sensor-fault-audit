@@ -1,0 +1,250 @@
+{
+ "airquality": {
+  "rows": 7344,
+  "d": 9,
+  "n_cont": 8,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "appliances_energy": {
+  "rows": 19735,
+  "d": 26,
+  "n_cont": 25,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "beijing_pm25": {
+  "rows": 96000,
+  "d": 12,
+  "n_cont": 11,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "cmapss_fd001_fd003": {
+  "rows": 45351,
+  "d": 17,
+  "n_cont": 17,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "cmapss_fd002": {
+  "rows": 53759,
+  "d": 24,
+  "n_cont": 24,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "cmapss_fd002_fd004": {
+  "rows": 115008,
+  "d": 24,
+  "n_cont": 24,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "cmapss_fd004": {
+  "rows": 61249,
+  "d": 24,
+  "n_cont": 24,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "gas_drift": {
+  "rows": 13910,
+  "d": 32,
+  "n_cont": 32,
+  "task": "clf",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "gas_turbine_nox": {
+  "rows": 36733,
+  "d": 9,
+  "n_cont": 9,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "household_power": {
+  "rows": 136639,
+  "d": 7,
+  "n_cont": 5,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "hydraulic_valve": {
+  "rows": 2205,
+  "d": 23,
+  "n_cont": 23,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "intel_lab_m9": {
+  "rows": 4927,
+  "d": 19,
+  "n_cont": 18,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "intel_lab_m29": {
+  "rows": 5086,
+  "d": 19,
+  "n_cont": 18,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "intel_lab_m41": {
+  "rows": 5357,
+  "d": 19,
+  "n_cont": 18,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "intel_lab_m44": {
+  "rows": 5432,
+  "d": 19,
+  "n_cont": 18,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "intel_lab_m47": {
+  "rows": 5479,
+  "d": 19,
+  "n_cont": 18,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "intel_lab_m48": {
+  "rows": 5446,
+  "d": 19,
+  "n_cont": 18,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "steel_energy": {
+  "rows": 35040,
+  "d": 9,
+  "n_cont": 4,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "tetouan_power": {
+  "rows": 52416,
+  "d": 7,
+  "n_cont": 5,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "uav_power_v1": {
+  "rows": 177464,
+  "d": 12,
+  "n_cont": 6,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "uci_har_stairs": {
+  "rows": 10299,
+  "d": 22,
+  "n_cont": 22,
+  "task": "clf",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "acs_income": {
+  "rows": 69071,
+  "d": 10,
+  "n_cont": 2,
+  "task": "clf",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "bike_sharing": {
+  "rows": 17379,
+  "d": 10,
+  "n_cont": 4,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "credit_fraud": {
+  "rows": 60492,
+  "d": 29,
+  "n_cont": 29,
+  "task": "clf",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "diabetes_readmission": {
+  "rows": 101766,
+  "d": 68,
+  "n_cont": 8,
+  "task": "clf",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "elec2": {
+  "rows": 45312,
+  "d": 7,
+  "n_cont": 5,
+  "task": "clf",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "telco_churn": {
+  "rows": 7032,
+  "d": 30,
+  "n_cont": 3,
+  "task": "clf",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "purpleair_ca_north": {
+  "rows": 12455,
+  "d": 6,
+  "n_cont": 4,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "purpleair_ca_south": {
+  "rows": 28662,
+  "d": 6,
+  "n_cont": 4,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "purpleair_west_other": {
+  "rows": 8553,
+  "d": 6,
+  "n_cont": 4,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ },
+ "purpleair_central_east": {
+  "rows": 24971,
+  "d": 6,
+  "n_cont": 4,
+  "task": "reg",
+  "missing_X": 0,
+  "missing_y": 0
+ }
+}

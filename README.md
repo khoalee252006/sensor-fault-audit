@@ -1,4 +1,4 @@
-# Robustness to Synthetic Sensor Faults as a Predictor of Deployment Loss
+# Robustness to Synthetic Sensor Faults as a Conditional Predictor of Deployment Loss
 
 Two pre-registered studies on natural shift and recorded sensor failures.
 
@@ -27,18 +27,20 @@ the two registrations.
 trust/      package: datasets, model sampler (testbed.py), synthetic faults (corruptions.py), shifts (shift.py)
 scripts/    15 testbed runner | 16 Study 1 analysis | 17 Study 1 figures | 18 PurpleAir download
             19 Study 2 analysis | 20 Study 2 figures | 21 paper numbers and tables | 22 exploratory Study 2 | 23 design figure
-            24 supplementary tables
+            24 supplementary tables | 25, 26 sensitivity analyses | 30 analyses requested by the reviewers
+            31 missing values per dataset
             run_all.py (job lists: --suite testbed | studyC)
 tests/      test_testbed.py (about 1 min)
 results/    testbed/ and studyC/: one record per fitted model (*.jsonl, *.meta.json) and the analysis summaries
             studyC_explore/: exploratory analyses (labelled as such in the paper)
+            camera_ready/: analyses requested by the reviewers (not registered)
+docs/       registrations, deviations and the supplement of the paper (supplement.pdf)
 figs/       paper figures, regenerated from results/
 data/raw/studyC/fault_sensors_grouped.csv   registered sensor list of Study 2
 ```
 
-The prediction files (`*.pred.f32`, about 1 GB) are too large for this repository. They will be deposited
-together with the camera-ready version. The scripts that need them are 16, 19 and 22, i.e. the per-shift
-statistics. Everything the paper reports can be regenerated from the summaries included here:
+The prediction files (`*.pred.f32`, about 1 GB) are too large for this repository. They are available
+on request. The scripts that need them are 16, 19, 22 and 30, i.e. the per-shift statistics. Everything the paper reports can be regenerated from the summaries included here:
 
 ```
 pip install -r requirements.txt          # Python 3.12; NumPy < 2.4 because of numba / shap

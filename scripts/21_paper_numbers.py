@@ -1,7 +1,8 @@
 """Every number quoted in the paper text, as LaTeX macros (paper_overleaf/numbers.tex), read from the result files.
 Rule 1 of CLAUDE.md: no number is typed by hand. Re-run after any re-analysis; the text only uses these macros.
 Sources: results/testbed/summary.json (Study B) and results/studyC/summary.json (Study C).
-Also writes paper_overleaf/tab_datasets.tex and copies the figures the paper uses from figs/ to paper_overleaf/figs/.
+Also writes paper_overleaf/tab_datasets.tex (camera-ready: with sizes from the run metadata and the missing-value
+counts of scripts/31_dataset_missing.py, which must be run first) and copies the figures the paper uses from figs/ to paper_overleaf/figs/.
 paper_overleaf/ is the paper folder the user uploads to Overleaf.
 usage: python scripts/21_paper_numbers.py"""
 import json, os, shutil
@@ -216,6 +217,41 @@ M["STwoNoneNeg"] = sum(v < 0 for v in SV["S2_H1_none_per_group"].values())
 M["STwoAugLowerD"] = sum(a["median_d"] < 0 for a in SV["S2_aug_paired"].values())
 M["STwoAugLowerOOD"] = sum(a["median_log_ood"] < 0 for a in SV["S2_aug_paired"].values())
 
+# camera-ready analyses requested by the TAIMMA 2027 reviewers (scripts/30_camera_ready_checks.py), unregistered
+CR = json.load(open("results/camera_ready/checks.json"))
+for key, name in (("P1|unseen5|all", "CrUnseenOne"), ("P2|unseen5|all", "CrUnseenOneWithin"),
+                  ("P1|unseen5|none", "CrUnseenOneNone")):
+    M[name] = ci(CR["study1"][key]["bootstrap"])
+for key, name in (("P1|unseen5|all", "CrUnseenTwo"), ("P2|unseen5|all", "CrUnseenTwoWithin"),
+                  ("P1|unseen5|none", "CrUnseenTwoNone"), ("P2|unseen5|none", "CrUnseenTwoNoneWithin")):
+    M[name] = ci(CR["study2"][key])
+M["CrUnseenTwoNoneNeg"] = sum(v < 0 for v in CR["study2"]["P1|unseen5|none"]["per_group"].values())
+pfmt = lambda p: r"\ensuremath{<}0.001" if p < 0.001 else f"{p:.3f}"
+m4 = CR["multiplicity_table4"]
+M["CrHolmM"], M["CrBootReps"] = m4["m"], f"{CR['n_boot_p']:,}".replace(",", "{,}")
+M["CrHolmSpikeTwo"], M["CrHolmHardTwo"] = pfmt(m4["study2"]["spike"]["p_holm"]), pfmt(m4["study2"]["hardover"]["p_holm"])
+M["CrHolmSurvOne"] = sum(a["survives"] for a in m4["study1"].values())
+M["CrHolmSurvTwo"] = sum(a["survives"] for a in m4["study2"].values())
+assert {k for k, a in m4["study1"].items() if a["survives"]} == {k for k, a in m4["study2"].items() if a["survives"]} \
+    == {"disagree_ratio", "disagree_ood"}, "text says: only the two disagreement signals survive Holm"
+mty = CR["multiplicity_types"]["rows"]
+M["CrHolmTypeN"], M["CrHolmTypeRec"] = CR["multiplicity_types"]["m"], pfmt(mty["recorded_faults"]["p_holm"])
+assert [t for t, a in mty.items() if a["survives"]] == ["recorded_faults"]
+m3 = CR["multiplicity_table3"]["rows"]
+M["CrHolmTabThreeN"] = CR["multiplicity_table3"]["m"]
+M["CrHolmWithinNone"] = pfmt(m3["S2_H1_none_within"]["p_holm"])
+assert sorted(k for k, a in m3.items() if a["survives"]) == ["S2_H1_none_within"]
+ind = CR["independence"]
+M["CrNaiveOne"], M["CrNaiveTwo"] = ci(ind["study1"]["naive"]), ci(ind["study2"]["naive"])
+M["CrNaiveNOne"] = f"{ind['study1']['naive']['n_models']:,}".replace(",", "{,}")
+M["CrNaiveNTwo"] = f"{ind['study2']['naive']['n_models']:,}".replace(",", "{,}")
+wid = lambda p: p["hi"] - p["lo"]
+M["CrWidthOne"] = f"{wid(ind['study1']['registered']) / wid(ind['study1']['naive']):.0f}"
+M["CrWidthTwo"] = f"{wid(ind['study2']['registered']) / wid(ind['study2']['naive']):.0f}"
+M["CrSeZ"] = f"{ind['model_level_se_z_one_replicate']:.3f}"
+M["CrRepSdOne"], M["CrRepSdTwo"] = f"{ind['replicate_sd_z']['study1_median']:.3f}", f"{ind['replicate_sd_z']['study2_median']:.3f}"
+M["CrDomPos"], M["CrDomTotal"] = ind["domains_positive_P1"], ind["domains_total"]
+
 # Table: Study 1 datasets (from the shifts in the summary; citation keys in paper_overleaf/refs.bib)
 CITE = {"airquality": "devito2008airquality", "beijing_pm25": "zhang2017beijing", "appliances_energy": "candanedo2017appliances",
         "cmapss": "saxena2008cmapss", "gas_drift": "vergara2012gasdrift", "gas_turbine_nox": "kaya2019gasturbine",
@@ -245,22 +281,76 @@ def table(label, title, spec, head, body, note, wide=False):
                                                              rf"\end{{{env}}}"]) + "\n"
 
 
-SHORT_TYPE = {"time": "time", "site / population": "site", "operating condition": "op.\\ cond.",
-              "recorded faults": "rec.\\ faults"}
+SHORT_TYPE = {"time": "T", "site / population": "S", "operating condition": "O", "recorded faults": "F"}
+# Camera-ready (reviewer 4): dataset characteristics. Sizes come from the stored run metadata (*.meta.json, first
+# replicate); missing values were counted after loading by scripts/31_dataset_missing.py (all zero). The target
+# variable and the loader's rule for missing values are design facts of trust/datasets.py, typed here.
+TARGET = {"airquality": "CO (mg\\,m$^{-3}$)", "appliances_energy": "log energy use (Wh)",
+          "beijing_pm25": "PM$_{2.5}$ ($\\mu$g\\,m$^{-3}$)", "cmapss": "useful life left (cycles)",
+          "gas_drift": "acetone or other gas", "gas_turbine_nox": "NO$_x$ (mg\\,m$^{-3}$)",
+          "household_power": "active power (kW)", "hydraulic_valve": "valve condition (\\%)",
+          "intel_lab": "temperature ($^\\circ$C)", "steel_energy": "energy use (kWh)",
+          "tetouan_power": "zone power (kW)", "uav_power_v1": "electric power (W)",
+          "uci_har_stairs": "stair walking", "acs_income": "income $>$ 50k USD",
+          "bike_sharing": "rentals per hour", "credit_fraud": "fraud",
+          "diabetes_readmission": "30-day readmission", "elec2": "price increase",
+          "telco_churn": "churn", "purpleair": "PM$_{2.5}$ ($\\mu$g\\,m$^{-3}$)"}
+MISSING = {"airquality": "drop", "beijing_pm25": "drop", "household_power": "drop", "intel_lab": "drop",
+           "telco_churn": "drop", "purpleair": "drop", "diabetes_readmission": "cat."}
+MISS_JSON = json.load(open("results/camera_ready/datasets_missing.json"))
+assert all(v["missing_X"] == 0 and v["missing_y"] == 0 for v in MISS_JSON.values()), "a dataset has missing values"
+CITE["purpleair"] = "barkjohn2021purpleair"
+
+
+def display_key(name):
+    for pre in ("cmapss", "intel_lab", "purpleair"):
+        if name.startswith(pre):
+            return pre
+    return name
+
+
+sizes = {}
+for study in ("testbed", "studyC"):
+    for mp_ in sorted(__import__("glob").glob(f"results/{study}/*__r0.meta.json")):
+        m_ = json.load(open(mp_)); key_ = display_key(m_["cfg"]["dataset"])
+        sizes.setdefault(key_, []).append(m_)
+
+
+def span(vals, k=True):
+    """range over the shifts; rows in thousands"""
+    lo, hi = min(vals), max(vals)
+    f = (lambda v: f"{v / 1000:.1f}") if k else str
+    return f(lo) if f(lo) == f(hi) else f"{f(lo)}--{f(hi)}"
+
+
+rows["purpleair"] = dict(stratum="studyC", domain="purpleair", types=Counter({"time": 1, "recorded faults": 2}))
 body = []
-for ds in sorted(rows, key=lambda k: (rows[k]["stratum"] != "sensor", k)):
+for ds in sorted(rows, key=lambda k: ({"sensor": 0, "tabular": 1, "studyC": 2}[rows[k]["stratum"]], k)):
     row_ = rows[ds]; ty = ", ".join(f"{n} {SHORT_TYPE[t]}" for t, n in sorted(row_["types"].items()))
-    shown = {"uav_power_v1": "uav_power"}.get(ds, ds)                 # display name of the legacy UAV table
-    mark = "" if row_["stratum"] == "sensor" else r"$^\ast$"
-    body.append(rf"\texttt{{{shown.replace('_', chr(92) + '_')}}}{mark}~\cite{{{CITE[ds]}}} & {ty} \\")
+    if ds == "purpleair":
+        ty = r"4$\times$(" + ty + ")"
+    shown = {"uav_power_v1": "uav_power"}.get(ds, ds).replace("_", " ")    # names as in Fig. 2
+    mark = {"sensor": "", "tabular": r"$^\ast$", "studyC": r"$^\dagger$"}[row_["stratum"]]
+    ms = sizes[ds]
+    task = ms[0]["task"]; assert all(m_["task"] == task for m_ in ms)
+    src, tgt = span([m_["source"]["n"] for m_ in ms]), span([m_["target"]["n"] for m_ in ms])
+    d_, c_ = [m_["sizes"]["d"] for m_ in ms], [m_["sizes"]["n_cont"] for m_ in ms]
+    inp = f"{span(d_, False)} ({'all' if d_ == c_ else span(c_, False)})"
+    body.append(rf"{shown}{mark}~\cite{{{CITE[ds]}}} & {task} & {src} & {tgt} & "
+                rf"{inp} & {TARGET[ds]} & {MISSING.get(ds, '--')} & {ty} \\")
 os.makedirs(f"{PAPER}/figs", exist_ok=True)
 open(f"{PAPER}/tab_datasets.tex", "w", encoding="utf-8").write(table(
-    "tab:datasets", r"Datasets and natural shifts of \StudyOne{}", "ll",
-    r"dataset & shifts by type", body,
-    r"$^\ast$Tabular stratum, a check of generalisation; all other rows form the confirmatory sensor stratum. "
-    r"All C-MAPSS subsets form one pooling domain, as do all Intel-lab motes and the two air-quality datasets; "
-    rf"counting the {n_cmapss} C-MAPSS subsets and {n_intel} motes separately gives the {M['BnDatasets']} datasets of the text. "
-    r"op.\ cond.: operating condition; rec.\ faults: recorded faults."))
+    "tab:datasets", r"Characteristics of the datasets and their shifts", "llllllll",
+    r"dataset & task & source & target & inputs & predicted variable & missing & shifts", body,
+    r"Source, target: thousands of rows per shift, range over shifts. The source is split 60:20:20 into training, "
+    r"calibration and ID test sets; at most 20{,}000 rows are used for training and 20{,}000 of the target for testing. "
+    r"Inputs: number of inputs, in brackets those that receive synthetic faults. "
+    r"Missing: drop, incomplete rows are removed; cat., a missing answer is its own category; --, none. "
+    r"Shifts: number by type, T time, S site or population, O operating condition, F recorded faults. "
+    r"$^\ast$Tabular stratum and $^\dagger$\StudyTwo{}; all others form the confirmatory sensor stratum of \StudyOne{}. "
+    r"The C-MAPSS subsets, the Intel-lab motes and the two air-quality datasets each form one pooling domain; "
+    rf"counting the {n_cmapss} C-MAPSS subsets and {n_intel} motes separately gives the {M['BnDatasets']} datasets of \StudyOne{{}}. "
+    r"Useful life is capped at 125 cycles."))
 
 # ---------------- result tables (same sources as the macros) ----------------
 # Tables use one fixed format: correlations, intervals and coverage with two decimals, percentages as whole numbers.
@@ -304,7 +394,10 @@ for name, key in (("P1, all models (primary)", "P1_all_models"), ("P2, within fa
                   ("P2b, near-optimal band (companion)", "P2b_near_optimal")):
     e = B[key]
     rows3.append(rf"\quad {name} & {tci(e['pool'])} & {pi(e['meta'])} & {e['verdict']} \\")
+rows3.append(rf"\quad P1, random-effects interval & {tci(SV['S1_P1_random_effects'])} & {pi(SV['S1_P1_random_effects'])} & "
+             rf"{verdict(SV['S1_P1_random_effects'])} \\")                       # registered: amendment A, item 3
 for name, p in (("P1 without the pilot datasets", B["strata"]["sensor_excl_pilot"]["P1_all_models"]["pool"]),
+                ("P1, models without augmentation", SV["S1_P1_none_bootstrap"]),      # registered as S8
                 ("P1 among tree ensembles only", B["sensitivity"]["trees_only"]["v2_axis"]),
                 (rf"P1 on the {M['BnShiftsTab']} tabular shifts", B["strata"]["tabular"]["P1_all_models"]["pool"])):
     rows3.append(rf"\quad {name} & {tci(p)} & -- & {verdict(p)} \\")
@@ -313,22 +406,19 @@ rows3.append(rf"\quad H1, all models (primary) & {tci(C['H1'])} & {pi(C['H1'])} 
 rows3.append(r"\quad H2, recorded minus clean shift (primary) & " + tci(C["H2"]) + " & -- & " + M["CHtwoVerdict"] + r" \\")
 for name, p in (("H1 within families", S2["P2_within"]["real"]), ("H1 on days below 80\\,\\% humidity", S2["dry"]["H1"])):
     rows3.append(rf"\quad {name} & {tci(p)} & {pi(p)} & {verdict(p)} \\")
-rows3 += [r"\addlinespace", group(r"unregistered sensitivity analyses", 4)]
-for name, p, has_pi in ((r"\StudyOne{} P1, random-effects interval", SV["S1_P1_random_effects"], True),
-                        (r"\StudyOne{} P1, models without augmentation", SV["S1_P1_none_bootstrap"], False),
-                        (r"\StudyTwo{} H1, models without augmentation", SV["S2_H1_none"], True),
+rows3 += [r"\addlinespace", group(r"exploratory, not registered: added after the registered analyses", 4)]
+for name, p, has_pi in ((r"\StudyTwo{} H1, models without augmentation", SV["S2_H1_none"], True),
                         (r"\quad the same within families", SV["S2_H1_none_within"], True)):
     rows3.append(rf"\quad {name} & {tci(p)} & {pi(p) if has_pi else '--'} & {verdict(p)} \\")
 rows3.append(r"\quad \StudyTwo{} H2, models without augmentation & " + tci(SV["S2_H2_none"]) + " & -- & "
              + ("supported" if SV["S2_H2_none"]["supported"] else "not supported") + r" \\")
 T3 = table("tab:confirm", "Confirmatory estimands and robustness checks", "llll",
            r"estimand & estimate [95\,\% interval] & prediction interval & verdict", rows3,
-           r"Partial Spearman correlation between the registered robustness axis and the log OOD loss given the log ID "
-           r"loss. H2 is a difference in Fisher-$z$ units and is supported when its lower bound exceeds zero. Prediction "
-           r"intervals refer to a new domain or group. Verdicts follow the registered rule with a region of practical "
-           rf"equivalence of $|\rho| \le {M['Rope']}$, applied to unrounded bounds. \StudyOne{{}} uses the registered "
+           r"Signal: the registered axis. H2 is a difference in Fisher-$z$ units, supported when its lower bound exceeds zero. "
+           r"Prediction intervals refer to a new domain or group. Verdicts use unrounded bounds. "
+           rf"\StudyOne{{}} uses the registered "
            r"cluster bootstrap and \StudyTwo{} the registered random-effects $t$ interval, since four groups are too few "
-           r"to bootstrap. The last block was added after the registered analysis.", wide=True)
+           r"to bootstrap. Rows of the first two blocks that are not marked as primary or companion are secondary analyses.", wide=True)
 
 SIGNALS = [("v2_axis", "registered robustness axis"), ("all9", "mean of all nine kinds"), ("gaussian", "jitter"),
            ("bias", "calibration bias"), ("dropout", "dropout"), ("spike", "spikes"), ("stuck", "stuck reading"),
@@ -336,26 +426,34 @@ SIGNALS = [("v2_axis", "registered robustness axis"), ("all9", "mean of all nine
            ("disagree_ratio", "disagreement ratio, label-free"), ("disagree_ood", "disagreement on target, label-free")]
 intel = [x for x in B["shifts"] if x["dataset"].startswith("intel_lab") and x["shift"] == "real_faults"]
 pa_point = X["E2_transfer"]["purpleair_rho_real"]
+# camera-ready: held-out kinds row, Study 2 intervals for every kind, Holm marks (scripts/30_camera_ready_checks.py)
+SIGNALS.insert(2, ("unseen5", "mean of the five unseen kinds"))
+HELDOUT = set(CR["unseen_kinds"])
 rows4 = []
 for k, name in SIGNALS:
-    b = B["signals"][k]["pool"]
-    i = plain(float(np.tanh(np.mean([np.arctanh(x["rho"][k]) for x in intel]))))
-    if k in S2["signals_real"]:
-        c = bold_if(S2["signals_real"][k], tci(S2["signals_real"][k]))
+    if k == "unseen5":
+        b = CR["study1"]["P1|unseen5|all"]["bootstrap"]
+        i = plain(CR["study1_intel_real_faults_mean"]["P1|unseen5|all"])
     else:
-        c = plain(pa_point[k]) + r"$^\dagger$"
+        b = B["signals"][k]["pool"]
+        i = plain(float(np.tanh(np.mean([np.arctanh(x["rho"][k]) for x in intel]))))
+    s2 = S2["signals_real"][k] if k in S2["signals_real"] else CR["study2"][f"P1|{k}|all"]
+    if k in pa_point:                                 # the earlier point estimate is the same number
+        assert abs(pa_point[k] - s2["est"]) < 1e-9, (k, pa_point[k], s2["est"])
+    hm = lambda col: (r"$^\ddagger$" if k in CR["multiplicity_table4"][col] and CR["multiplicity_table4"][col][k]["survives"] else "")
+    c = bold_if(s2, tci(s2)) + hm("study2")
     if k == "disagree_ratio":
         rows4.append(r"\addlinespace")
-    rows4.append(rf"{name} & {bold_if(b, tci(b))} & {i} & {c} \\")
+    label = name + (r"$^\circ$" if k in HELDOUT else "")
+    rows4.append(rf"{label} & {bold_if(b, tci(b))}{hm('study1')} & {i} & {c} \\")
 T4 = table("tab:signals", "Information carried by each audit signal", "lccc",
            r"signal & \StudyOne{}, all shifts & \StudyOne{}, Intel faults & \StudyTwo{}, recorded faults", rows4,
-           r"Partial Spearman correlation with the log OOD loss given the log ID loss. "
            rf"\StudyOne{{}}: {M['BnShifts']} sensor shifts, cluster bootstrap. Intel faults: mean over the "
            rf"{M['BIntelN']} recorded-fault shifts of \StudyOne{{}}, exploratory. \StudyTwo{{}}: random effects over "
            r"four groups with a $t$ interval; only its first row is confirmatory. Bold: lower bound above the region of "
-           r"practical equivalence, judged on unrounded bounds. All rows except the registered axis are exploratory "
-           r"and not corrected for multiple comparisons. $^\dagger$Point estimate from the exploratory transfer "
-           r"analysis.", wide=True)
+           r"practical equivalence, judged on unrounded bounds. All rows except the registered axis are exploratory. "
+           rf"$^\ddagger$Still above the region after Holm correction over the {CR['multiplicity_table4']['m']} "
+           r"exploratory rows of the column. $^\circ$Fault kinds that no model was trained with.", wide=True)
 
 
 def cov(p):
