@@ -343,7 +343,7 @@ open(f"{PAPER}/tab_datasets.tex", "w", encoding="utf-8").write(table(
     "tab:datasets", r"Characteristics of the datasets and their shifts", "llllllll",
     r"dataset & task & source & target & inputs & predicted variable & missing & shifts", body,
     r"Source, target: thousands of rows per shift, range over shifts. The source is split 60:20:20 into training, "
-    r"calibration and ID test sets; at most 20{,}000 rows are used for training and 20{,}000 of the target for testing. "
+    r"calibration and ID test sets; at most 20{,}000 rows are used for training, 5{,}000 each for calibration and ID testing, and 20{,}000 of the target. "
     r"Inputs: number of inputs, in brackets those that receive synthetic faults. "
     r"Missing: drop, incomplete rows are removed; cat., a missing answer is its own category; --, none. "
     r"Shifts: number by type, T time, S site or population, O operating condition, F recorded faults. "
